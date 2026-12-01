@@ -81,8 +81,14 @@
     return new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
   }
 
-  function scrollToBottom(smooth = true) {
-    messages.scrollTo({ top: messages.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  function scrollToBottom(smooth) {
+    if (smooth === undefined) smooth = true;
+    var top = messages.scrollHeight;
+    try {
+      messages.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
+    } catch (_) {
+      messages.scrollTop = top;
+    }
   }
 
   function updateEmpty() {
@@ -139,7 +145,8 @@
   }
 
   function hideTyping() {
-    document.getElementById('typing')?.remove();
+    var el = document.getElementById('typing');
+    if (el) el.remove();
   }
 
   function setStatus(text) {
@@ -234,7 +241,7 @@
 
   // Eitaa WebApp safe init
   try {
-    const wa = window.Eitaa?.WebApp;
+    var wa = window.Eitaa && window.Eitaa.WebApp;
     if (wa) { wa.ready(); wa.expand(); }
   } catch (_) {}
 
