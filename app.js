@@ -1,5 +1,10 @@
 /* PIXA ai — iOS-like chat, 3D UI, Web Audio send sound */
 (() => {
+  // بعد از دیپلوی بک‌اند، این آدرس را تنظیم کن:
+  // مثال: 'https://your-app.onrender.com'
+  const API_BASE = (localStorage.getItem('pixa_api_base') || '').replace(/\/+$/, '');
+  const API_KEY = localStorage.getItem('pixa_api_key') || '';
+
   const messages = document.getElementById('messages');
   const emptyState = document.getElementById('emptyState');
   const form = document.getElementById('composer');
@@ -141,16 +146,7 @@
     statusText.textContent = text;
   }
 
-  function autoReply(userText) {
-    // Placeholder local reply. Real replies come from backend/API integration.
-    const t = userText.trim();
-    if (/^(سلام|درود|hi|hello)$/i.test(t)) return 'سلام! 👋 من PIXA ai هستم. چطور می‌تونم کمکت کنم؟';
-    if (/(لیست|برنامه)/.test(t)) return 'برای نمایش برنامه‌ها، بعد از اتصال به بک‌اند، این بخش فعال می‌شود.';
-    if (/(راهنما|کمک)/.test(t)) return 'می‌تونی دستور طبیعی بنویسی، مثل:\n«فردا ساعت ۹ به علی پیام بده: سلام»\n\nبرای اجرای واقعی، این صفحه باید به API متصل شود.';
-    return 'پیامت دریافت شد ✅\nبرای پاسخ هوشمند و ارسال واقعی در ایتا، این رابط کاربری را به بک‌اند/API متصل کن.';
-  }
-
-  function send() {
+  async function send() {
     const text = input.value.trim();
     if (!text) return;
 
@@ -164,19 +160,40 @@
     input.value = '';
     autoResize();
     sendBtn.disabled = true;
-
     setStatus('در حال نوشتن...');
     showTyping();
 
-    const delay = 450 + Math.min(text.length * 12, 700);
-    setTimeout(() => {
+    try {
+      if (!API_BASE) {
+        hideTyping();
+        addMessage('این صفحه فقط رابط کاربری است. برای ارسال واقعی و زمان‌بندی ۲۴/۷، بک‌اند را دیپلوی کن و آدرس آن را تنظیم کن:\nlocalStorage.setItem("pixa_api_base","https://YOUR-BACKEND")', 'bot');
+        playReceiveSound();
+        return;
+      }
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (API_KEY) headers['x-panel-key'] = API_KEY;
+      const res = await fetch(`${API_BASE}/api/chat`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json().catch(() => ({}));
       hideTyping();
-      addMessage(autoReply(text), 'bot');
-      playReceiveSound();
-      setStatus('آنلاین • آماده پاسخگویی');
+      if (!res.ok) {
+        addMessage(`خطا: ${data.error || res.status}`, 'bot');
+      } else {
+        addMessage(data.reply || 'پاسخ خالی دریافت شد.', 'bot');
+        playReceiveSound();
+      }
+    } catch (err) {
+      hideTyping();
+      addMessage('اتصال به سرور برقرار نشد. آدرس بک‌اند و اینترنت را بررسی کن.', 'bot');
+    } finally {
+      setStatus(API_BASE ? 'آنلاین • متصل به سرور' : 'آنلاین • آماده پاسخگویی');
       sendBtn.disabled = false;
       input.focus();
-    }, delay);
+    }
   }
 
   function autoResize() {
