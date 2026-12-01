@@ -1,9 +1,16 @@
 /* PIXA ai — iOS-like chat, 3D UI, Web Audio send sound */
 (() => {
-  // بعد از دیپلوی بک‌اند، این آدرس را تنظیم کن:
-  // مثال: 'https://your-app.onrender.com'
-  const API_BASE = (localStorage.getItem('pixa_api_base') || '').replace(/\/+$/, '');
-  const API_KEY = localStorage.getItem('pixa_api_key') || '';
+  // تنظیم بک‌اند: از query param یا localStorage
+  var params = new URLSearchParams(location.search);
+  if (params.get('api')) localStorage.setItem('pixa_api_base', params.get('api'));
+  if (params.get('key')) localStorage.setItem('pixa_api_key', params.get('key'));
+  if (params.get('clear_api') === '1') { localStorage.removeItem('pixa_api_base'); localStorage.removeItem('pixa_api_key'); }
+  if (params.has('api') || params.has('key') || params.has('clear_api')) {
+    try { history.replaceState({}, '', location.pathname); } catch (_) {}
+  }
+
+  var API_BASE = (localStorage.getItem('pixa_api_base') || '').replace(/\/+$/, '');
+  var API_KEY = localStorage.getItem('pixa_api_key') || '';
 
   const messages = document.getElementById('messages');
   const emptyState = document.getElementById('emptyState');
